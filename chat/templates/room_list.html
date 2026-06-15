@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Список комнат</title>
+</head>
+<body>
+
+<h1>--- Доступные Комнаты ---</h1>
+<div class="weather" style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 1.5rem 1.75rem;
+  width: 100%;
+  max-width: 500px;
+  margin-bottom: 1.5rem;
+  color: #fff;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);">
+    {% if weather %}
+        <p><b>{{ weather.city }}</b></p>
+        <p>{{ weather.temp }}°C</p>
+        <p>{{ weather.desc }}</p>
+    {% endif %}
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 15px;">
+    {% for room in rooms %}
+        <div style="border: 2px solid black; width: 350px; padding: 15px; background-color: #f9f9f9;">
+            <h3 style="margin-top: 0;">{{ room.name }}</h3>
+            <p style="margin: 5px 0;"><b>Преподаватель:</b> {{ room.teacher.username }}</p>
+            
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+
+                <a href="{% url 'chat:room_detail' room.id %}" style="background-color: #4CAF50; color: white; padding: 8px 12px; text-decoration: none; display: inline-block;">
+                    Войти в комнату</a>
+
+                {% if room.teacher == request.user %}
+                    <form action="{% url 'chat:delete_room' room.id %}" method="POST" onsubmit="return confirm('Вы уверены, что хотите удалить эту комнату?');" style="margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" style="background-color: #f44336; color: white; border: none; padding: 8px 12px; cursor: pointer;">
+                            Удалить
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    {% empty %}
+        <p>Комнат пока нет.</p>
+    {% endfor %}
+</div>
+
+<br><br>
+<hr style="width: 350px; align: left; margin-left: 0;">
+<a href="{% url 'chat:create_room' %}" style="font-size: 1.1em; font-weight: bold;">+ Создать новую комнату</a>
+<br><br>
+<a href="{% url 'users:signout' %}">Выйти из аккаунта</a>
+
+</body>
+</html>

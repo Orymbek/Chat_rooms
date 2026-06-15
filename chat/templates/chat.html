@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ room.name }} - Live Classroom</title>
+    <style>
+        .container { display: flex; gap: 20px; font-family: sans-serif; }
+        .block { border: 1px solid #ccc; padding: 15px; width: 45%; height: 400px; overflow-y: auto; }
+        .system-msg { color: #555; font-style: italic; background: #f0f0f0; padding: 5px; }
+        .assignment-block { background: #fff9e6; border-left: 5px solid #ffcc00; padding: 8px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+
+<h1>Комната: {{ room.name }}</h1>
+<p>Вы вошли как: <b>{{ request.user.username }}</b> {% if is_teacher %}(Преподаватель){% endif %}</p>
+<a href="{% url 'chat:room_list' %}">Назад к списку комнат</a>
+
+<hr>
+
+<div class="container">
+    <div class="block">
+        <h3>Чат комнаты</h3>
+        <div id="chat-box">
+            {% for msg in chat_messages %}
+                <p><b>{{ msg.user.username }}:</b> {{ msg.text }}</p>
+            {% endfor %}
+        </div>
+        <input type="text" id="msg" placeholder="Введите сообщение..." style="width: 70%;">
+        <button onclick="sendMessage()">Отправить</button>
+    </div>
+
+    <div class="block">
+        <h3>Задания и Ответы</h3>
+        {% if is_teacher %}
+            <div style="margin-bottom: 15px; background: #e6f7ff; padding: 10px;">
+                <h4>Выдать новое задание:</h4>
+                <input type="text" id="assign-text" placeholder="Текст задания..." style="width: 70%;">
+                <button onclick="sendAssignment()">Создать</button>
+            </div>
+        {% endif %}
+
+        <div id="assignment-box">
+            {% for assign in assignments %}
+                <div class="assignment-block" id="assign-{{ assign.id }}">
+                    <p><b>Задание #{{ assign.id }}:</b> {{ assign.text }}</p>
+                    
+                    <div class="answers-list" style="margin-left: 15px; font-size: 0.9em; color: #444;">
+                        {% for answer in assign.answer_set.all %}
+                            <p>➡️ <b>{{ answer.student.username }}:</b> {{ answer.text }}</p>
+                        {% endfor %}
+                    </div>
+
+                    {% if not is_teacher %}
+                        <input type="text" class="reply-input" data-assign-id="{{ assign.id }}" placeholder="Ваш ответ...">
+                        <button onclick="sendAnswer(this)">Сдать ответ</button>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+const roomId = "{{ room.id }}";
+const isTeacherUser = "{{ is_teacher }}" === "True";
+
+const socket = new WebSocket(
+    'ws://' + window.location.host + '/ws/chat/' + roomId + '/'
+);
+
+socket.onmessage = function(e) {
+    const data = JSON.parse(e.data);
+    
+    console.log("Прилетели данные из сокета в реальном времени:", data);
+
+    if (data.type === "message") {
+        const chatBox = document.getElementById("chat-box");
+        chatBox.innerHTML += "<p><b>" + data.username + ":</b> " + data.text + "</p>";
+        chatBox.scrollTop = chatBox.scrollHeight; 
+            
+    } else if (data.type === "assignment") {
+        const assignBox = document.getElementById("assignment-box");
+        let html = `
+            <div class="assignment-block" id="assign-${data.assignment_id}">
+                <p><b>Новое задание #${data.assignment_id}:</b> ${data.text}</p>
+                <div class="answers-list" style="margin-left: 15px; font-size: 0.9em; color: #444;"></div>
+            </div>`;
+        assignBox.innerHTML = html + assignBox.innerHTML;
+    }
+};
+
+function sendMessage() {
+    const input = document.getElementById("msg");
+    if (input && input.value.trim() !== "") {
+        socket.send(JSON.stringify({
+            "type": "message",
+            "text": input.value
+        }));
+        input.value = "";
+    }
+}
+
+function sendAssignment() {
+    const input = document.getElementById("assign-text");
+    if (input && input.value.trim() !== "") {
+        socket.send(JSON.stringify({
+            "type": "assignment",
+            "text": input.value
+        }));
+        input.value = "";
+    }
+}
+
+function sendAnswer(buttonElement) {
+    const parent = buttonElement.parentElement;
+    const input = parent.querySelector(".reply-input");
+    
+    if (input && input.value.trim() !== "") {
+        const assignId = input.getAttribute("data-assign-id");
+        socket.send(JSON.stringify({
+            "type": "answer",
+            "assignment_id": assignId,
+            "text": input.value
+        }));
+        input.value = "";
+    }
+}
+</script>
+
+</body>
+</html>
