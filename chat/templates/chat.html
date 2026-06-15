@@ -3,12 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <title>{{ room.name }} - Live Classroom</title>
-    <style>
-        .container { display: flex; gap: 20px; font-family: sans-serif; }
-        .block { border: 1px solid #ccc; padding: 15px; width: 45%; height: 400px; overflow-y: auto; }
-        .system-msg { color: #555; font-style: italic; background: #f0f0f0; padding: 5px; }
-        .assignment-block { background: #fff9e6; border-left: 5px solid #ffcc00; padding: 8px; margin: 10px 0; }
-    </style>
 </head>
 <body>
 
@@ -18,7 +12,7 @@
 
 <hr>
 
-<div class="container">
+<div class="container" style="display: flex; flex-direction: row; gap: 150px;">
     <div class="block">
         <h3>Чат комнаты</h3>
         <div id="chat-box">
